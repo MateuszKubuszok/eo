@@ -23,8 +23,9 @@ import optics.SimpleLens
   * '''builds''' the NamedTuple (kindlings' `AvroDecoderHandleAsNamedTupleRule`) blows up with
   * `wrong number of arguments at inlining … expected: 0, found: N` plus a secondary
   * `a reference to method decode_…$macro$N was used outside the scope where it was defined`. That
-  * `n < 23` branch is unchanged in hearth 0.4.2 — only arity '''>= 23''' gained a `Tuple.fromArray`
-  * path — so the TupleN spelling stays mandatory at 2..22, permanently.
+  * `n < 23` branch is unchanged up to hearth 0.4.7 — only arity '''>= 23''' gained a
+  * `Tuple.fromArray` path — so the TupleN spelling stays at 2..22 for consumers on those versions
+  * (0.4.8 builds both).
   *
   * Every other in-repo `.fields` spec hand-declares its own `AvroCodec[NamedTuple[…]]` given
   * (spelled `TupleN`, because that is what a human writes), which short-circuits kindlings' NT rule
@@ -186,13 +187,12 @@ class NamedTupleSpellingSpec extends Specification:
         org.specs2.execute.Failure("expected Some(namedTuple)"): org.specs2.execute.Result
   }
 
-  // covers: hearth 0.4.2's fix is scoped to arity >= 23 ONLY — its `n < 23` branch still emits
-  //   `new <Values-primary-constructor>(args…)`, which for a cons chain is the value-parameterless
-  //   `new *:(a, b)`. So `MacroSelectors.tupleTypeOf`'s "TupleN at <= 22, cons fold above" split is
-  //   a PERMANENT requirement of the hearth contract, not a workaround the bump makes redundant:
-  //   collapsing it to a uniform cons fold would re-break every `.fields` call of arity 2..22.
-  //   This row is the executable proof, so a future simplification pass fails loudly.
-  "a cons-spelled NamedTuple below arity 23 is still unconstructible (the TupleN branch is permanent)" >> {
+  // covers: up to hearth 0.4.7 the `n < 23` branch emitted `new <Values-primary-constructor>(args…)`,
+  //   which for a cons chain is the value-parameterless `new *:(a, b)`; hearth 0.4.8 constructs a
+  //   cons chain below 23 as well. `MacroSelectors.tupleTypeOf`'s "TupleN at <= 22, cons fold above"
+  //   split stays anyway: a consumer can still resolve an older hearth, where collapsing it to a
+  //   uniform cons fold would re-break every `.fields` call of arity 2..22.
+  "a cons-spelled NamedTuple below arity 23 is constructible on hearth 0.4.8" >> {
     val errs = typeCheckErrors("""
         import hearth.kindlings.avroderivation.AvroDecoder
         type ConsNT =
@@ -200,8 +200,7 @@ class NamedTupleSpellingSpec extends Specification:
         val d: AvroDecoder[ConsNT] = AvroDecoder.derived
       """)
 
-    (errs.nonEmpty === true)
-      .and(errs.exists(_.message.contains("*:")) === true)
+    errs.map(_.message) === Nil
   }
 
   // ---- helpers ----------------------------------------------------------
