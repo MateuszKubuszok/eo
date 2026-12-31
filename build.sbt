@@ -451,8 +451,12 @@ lazy val drosteCore = "io.higherkindness" %% "droste-core" % "0.10.0"
 // underlying tuple type's primary constructor, which for the `*:` cons chain a >22-ary
 // NamedTuple must be spelled as takes ZERO value params ("expected: 0, found: 23").
 // The `n < 23` boundary is why `MacroSelectors.tupleTypeOf` must KEEP spelling TupleN at
-// arity <= 22 and a cons chain only above it: a cons chain still fails below 23 on 0.4.x.
-lazy val hearth = Def.setting(Kubuszok %%% "hearth" % "0.4.6")
+// arity <= 22 and a cons chain only above it: a cons chain still fails below 23 before 0.4.8.
+// Hearth 0.4.8 is not released yet: a snapshot of it from the Maven Central snapshots repository.
+ThisBuild / resolvers += "central-snapshots".at(
+  "https://central.sonatype.com/repository/maven-snapshots/"
+)
+lazy val hearth = Def.setting(Kubuszok %%% "hearth" % "0.4.7-142-g32ce8056-SNAPSHOT")
 lazy val kindlingsCats = Def.setting(Kubuszok %%% "kindlings-cats-derivation" % "0.4.1")
 lazy val kindlingsCirce = Def.setting(Kubuszok %%% "kindlings-circe-derivation" % "0.4.1")
 lazy val kindlingsAvro = Kubuszok %% "kindlings-avro-derivation" % "0.4.1"
@@ -655,13 +659,6 @@ lazy val scala3CrossSettings = Seq(
     "-Yretain-trees", // downstream `inline def` / macros see our bodies
     "-Wsafe-init", // catch `val` init-order bugs in companion objects
     "-Yexplicit-nulls", // non-nullable reference types by default
-    // `-Yexplicit-nulls` + `-Xcheck-macros` + Hearth's `lens[S](_.field)`
-    // expansion trip a Scala 3 compiler bug at quote expansion time
-    // ("Missing symbol position ... method productIterator / productPrefix").
-    // The emitted code still works and the tests pass; we silence the
-    // internal compiler-bug note until Hearth / Scala 3 patch the
-    // interaction.
-    "-Wconf:msg=Missing symbol position:silent",
   )
 )
 
